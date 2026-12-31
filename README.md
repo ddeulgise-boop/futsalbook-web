@@ -14,3 +14,5 @@ Aplikasi web reservasi dan pengelolaan operasional lapangan futsal berbasis **Mu
 ## Akun Demo
 - **Pelanggan:** `raka@mail.com` | Password: `user123`
 - **Admin Pengelola:** `admin@arenafutsalpelita.id` | Password: `admin123`
+
+Status Rilis: v1.1 Final
