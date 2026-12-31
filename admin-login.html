@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login Admin Pengelola — FutsalBook Control Room</title>
+  <link rel="stylesheet" href="assets/css/main.css" />
+</head>
+<body class="pitch-bg" style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;">
+  <div style="width:100%;max-width:430px;">
+    <div style="text-align:center;margin-bottom:22px;color:#fff;">
+      <div class="brand-crest" style="margin:0 auto 12px;width:54px;height:54px;"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></div>
+      <div class="brand-title" style="font-size:28px;">ARENA <span>CONTROL ROOM</span></div>
+      <p style="font-size:13px;color:#A7C4B5;margin-top:4px;">Portal Back-Office Khusus Pengelola &amp; Kasir Arena Futsal Pelita</p>
+    </div>
+
+    <div id="adminLoginAlert" class="alert"></div>
+
+    <form id="adminLoginForm" class="card" style="border-top:4px solid var(--lime);">
+      <div class="form-group">
+        <label for="adminEmail">Email Pengelola</label>
+        <input type="email" id="adminEmail" class="form-control" placeholder="admin@arenafutsalpelita.id" required />
+      </div>
+      <div class="form-group">
+        <label for="adminPass">Password Admin</label>
+        <input type="password" id="adminPass" class="form-control" placeholder="Masukkan password admin" required />
+      </div>
+      <button type="submit" class="btn btn-pitch" style="width:100%;">Masuk ke Dashboard Admin</button>
+      <button type="button" id="btnFillAdmin" class="btn btn-outline btn-sm" style="width:100%;margin-top:10px;">Isi Otomatis Akun Demo Admin</button>
+    </form>
+
+    <p style="text-align:center;margin-top:16px;font-size:12.5px;color:#A7C4B5;">
+      <a href="index.html" style="color:var(--lime);">← Kembali ke Halaman Publik Arena Futsal Pelita</a>
+    </p>
+  </div>
+
+  <script src="src/data/store.js"></script>
+  <script src="src/modules/auth.js"></script>
+  <script>
+    document.getElementById('btnFillAdmin').addEventListener('click', () => {
+      document.getElementById('adminEmail').value = 'admin@arenafutsalpelita.id';
+      document.getElementById('adminPass').value = 'admin123';
+    });
+    document.getElementById('adminLoginForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const res = window.FutsalBook.Auth.login(
+        document.getElementById('adminEmail').value,
+        document.getElementById('adminPass').value,
+        'admin'
+      );
+      const alertBox = document.getElementById('adminLoginAlert');
+      if (!res.ok) {
+        alertBox.className = 'alert alert-error show';
+        alertBox.textContent = res.message;
+        return;
+      }
+      window.location.href = 'admin.html';
+    });
+  </script>
+</body>
+</html>

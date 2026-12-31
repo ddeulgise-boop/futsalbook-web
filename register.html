@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daftar Member — FutsalBook Arena Futsal Pelita</title>
+  <link rel="stylesheet" href="assets/css/main.css" />
+</head>
+<body>
+  <div class="auth-page">
+    <div class="auth-visual">
+      <img src="assets/img/lapangan-a.jpg" alt="Lapangan Sintetis" />
+      <div class="auth-visual-content">
+        <a href="index.html" class="brand">
+          <div class="brand-crest"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="12 7 16 10 14.5 15 9.5 15 8 10" fill="currentColor" fill-opacity="0.25"/><path d="M12 7V2M16 10l5-1.5M14.5 15l3.5 5M9.5 15L6 20M8 10L3 8.5"/></svg></div>
+          <div><div class="brand-title">FUTSAL<span>BOOK</span></div><span class="brand-sub">Arena Futsal Pelita</span></div>
+        </a>
+      </div>
+      <div class="auth-visual-content">
+        <div class="hero-pill" style="margin-bottom:12px;">REGISTRASI AKUN BARU</div>
+        <h2 class="font-display" style="font-size:42px;line-height:1.03;text-transform:uppercase;margin-bottom:10px;">
+          GABUNG KOMUNITAS <span style="color:var(--lime);">ARENA PELITA</span>
+        </h2>
+        <p style="font-size:14px;color:#CBE0D5;max-width:420px;">Daftar sekali, lalu pesan lapangan kapan saja dan nikmati diskon 10% dengan kode voucher <strong>PELITA10</strong>.</p>
+      </div>
+    </div>
+
+    <div class="auth-form-panel">
+      <div class="auth-card">
+        <a href="index.html" style="font-size:13px;color:var(--pitch-700);font-weight:700;">← Kembali ke Beranda</a>
+        <h1 class="font-display" style="font-size:34px;color:var(--pitch-950);text-transform:uppercase;margin:12px 0 4px;">Daftar Akun Pelanggan</h1>
+        <p style="font-size:13.5px;color:var(--muted);margin-bottom:18px;">Sudah punya akun? <a href="login.html" style="color:var(--pitch-700);font-weight:700;">Masuk di sini</a></p>
+
+        <div id="regAlert" class="alert"></div>
+
+        <form id="regForm" class="card">
+          <div class="form-group"><label for="nama">Nama Lengkap</label><input type="text" id="nama" class="form-control" placeholder="Contoh: Bagas Mahendra" required /></div>
+          <div class="form-group"><label for="tim">Nama Tim Futsal (Opsional)</label><input type="text" id="tim" class="form-control" placeholder="Contoh: Karawang Strikers FC" /></div>
+          <div class="form-group"><label for="no_hp">Nomor WhatsApp</label><input type="tel" id="no_hp" class="form-control" placeholder="0812xxxxxxxx" required /></div>
+          <div class="form-group"><label for="email">Email Aktif</label><input type="email" id="email" class="form-control" placeholder="bagas@mail.com" required /></div>
+          <div class="form-group"><label for="password">Password (Minimal 6 karakter)</label><input type="password" id="password" class="form-control" placeholder="Buat password" required /></div>
+          <button type="submit" class="btn btn-pitch" style="width:100%;">Buat Akun &amp; Mulai Booking</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="src/data/store.js"></script>
+  <script src="src/modules/auth.js"></script>
+  <script>
+    document.getElementById('regForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const res = window.FutsalBook.Auth.register({
+        nama: document.getElementById('nama').value,
+        tim: document.getElementById('tim').value,
+        no_hp: document.getElementById('no_hp').value,
+        email: document.getElementById('email').value,
+        password: document.getElementById('password').value
+      });
+      const box = document.getElementById('regAlert');
+      if (!res.ok) {
+        box.className = 'alert alert-error show';
+        box.textContent = res.message;
+        return;
+      }
+      window.location.href = 'booking.html';
+    });
+  </script>
+</body>
+</html>

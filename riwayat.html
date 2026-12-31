@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tiket &amp; Riwayat — Portal Pelanggan FutsalBook</title>
+  <link rel="stylesheet" href="assets/css/main.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="nav-inner">
+      <a href="index.html" class="brand">
+        <div class="brand-crest"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="12 7 16 10 14.5 15 9.5 15 8 10" fill="currentColor" fill-opacity="0.25"/><path d="M12 7V2M16 10l5-1.5M14.5 15l3.5 5M9.5 15L6 20M8 10L3 8.5"/></svg></div>
+        <div><div class="brand-title">FUTSAL<span>BOOK</span></div><span class="brand-sub">Portal Member • Arena Futsal Pelita</span></div>
+      </a>
+      <nav class="nav-links">
+        <a href="booking.html" class="nav-link"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="12" y1="4" x2="12" y2="20"/><circle cx="12" cy="12" r="3"/><path d="M2 9h3v6H2M22 9h-3v6h3"/></svg> Booking Lapangan</a>
+        <a href="pembayaran.html" class="nav-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg> Portal Pembayaran</a>
+        <a href="riwayat.html" class="nav-link active"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2M13 17v2M13 11v2"/></svg> Tiket &amp; Riwayat</a>
+        <a href="index.html" class="nav-link">Beranda Arena</a>
+      </nav>
+      <div class="nav-actions">
+        <span class="badge badge-dark" id="navUserBadge">Pelanggan</span>
+        <button type="button" id="btnLogout" class="btn btn-outline-light btn-sm">Keluar</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="section" style="padding-top:28px;">
+    <div class="section-head" style="margin-bottom:18px;">
+      <div>
+        <div class="eyebrow"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2M13 17v2M13 11v2"/></svg> TRANSAKSI &amp; MATCHDAY E-TICKET</div>
+        <h1 class="section-title">Riwayat Booking Saya</h1>
+      </div>
+      <a href="booking.html" class="btn btn-pitch btn-sm">+ Pesan Jadwal Baru</a>
+    </div>
+
+    <div class="card">
+      <div class="filter-bar">
+        <button type="button" class="pill active" data-filter="semua">Semua</button>
+        <button type="button" class="pill" data-filter="menunggu_bayar">Belum Bayar</button>
+        <button type="button" class="pill" data-filter="menunggu_verifikasi">Menunggu ACC</button>
+        <button type="button" class="pill" data-filter="terkonfirmasi">Terkonfirmasi / Main</button>
+        <button type="button" class="pill" data-filter="selesai">Selesai</button>
+        <button type="button" class="pill" data-filter="ditolak">Ditolak</button>
+      </div>
+      <div id="riwayatList"></div>
+    </div>
+  </main>
+
+  <!-- MODAL E-TICKET -->
+  <div class="modal-backdrop" id="ticketModal">
+    <div class="modal" style="padding:0;overflow:hidden;">
+      <div class="pitch-bg" style="color:#fff;padding:22px;border-bottom:3px solid var(--lime);">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-size:11.5px;font-weight:800;letter-spacing:1px;color:var(--lime);">OFFICIAL MATCHDAY E-TICKET</span>
+          <button type="button" class="close-btn" id="closeTicket" style="color:#fff;">&times;</button>
+        </div>
+        <h3 class="font-display" style="font-size:30px;margin-top:4px;" id="tKode">FB-XXXX</h3>
+        <div style="font-size:13px;color:#CBE0D5;" id="tLapangan">-</div>
+      </div>
+      <div style="padding:20px;" id="ticketBody"></div>
+      <div style="padding:0 20px 20px;display:flex;justify-content:flex-end;gap:10px;">
+        <button type="button" class="btn btn-outline btn-sm" onclick="window.print()">Cetak / Simpan PDF</button>
+        <button type="button" class="btn btn-pitch btn-sm" id="btnCloseTicket2">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CATATAN PENOLAKAN DARI ADMIN -->
+  <div class="modal-backdrop" id="custRejectModal">
+    <div class="modal" style="max-width:620px;">
+      <div class="modal-header">
+        <h3>Catatan Penolakan Booking dari Admin</h3>
+        <button type="button" class="close-btn" id="closeCustReject">&times;</button>
+      </div>
+      <div id="custRejectBody"></div>
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px;">
+        <button type="button" class="btn btn-outline btn-sm" id="btnCloseCustReject2">Tutup</button>
+        <a href="booking.html" class="btn btn-pitch btn-sm">Booking Jadwal Ulang →</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="src/data/store.js"></script>
+  <script src="src/modules/auth.js"></script>
+  <script src="src/modules/booking.js"></script>
+  <script src="src/modules/pembayaran.js"></script>
+  <script>
+    (function (FB) {
+      const user = FB.Auth.requireRole('pelanggan', 'login.html');
+      if (!user) return;
+      document.getElementById('navUserBadge').textContent = user.nama;
+      document.getElementById('btnLogout').addEventListener('click', () => FB.Auth.logout('index.html'));
+
+      let activeFilter = 'semua';
+
+      function badgeStatus(b, pay) {
+        if (b.status_booking === 'selesai') return '<span class="badge badge-blue">Selesai Bermain</span>';
+        if (b.status_booking === 'ditolak') return '<span class="badge badge-red">✕ Booking Ditolak Admin</span>';
+        if (b.status_booking === 'dibatalkan') return '<span class="badge badge-red">Dibatalkan</span>';
+        if (b.status_booking === 'terkonfirmasi') {
+          return pay && pay.status_bayar === 'dp_terverifikasi'
+            ? '<span class="badge badge-green">ACC (DP 50% — Sisa di Kasir)</span>'
+            : '<span class="badge badge-green">ACC • Terkonfirmasi (Lunas)</span>';
+        }
+        if (pay && pay.status_bayar === 'menunggu_verifikasi') return '<span class="badge badge-amber">Menunggu ACC Admin</span>';
+        if (pay && pay.status_bayar === 'ditolak') return '<span class="badge badge-red">Bukti Ditolak</span>';
+        return '<span class="badge badge-gray">Menunggu Pembayaran</span>';
+      }
+
+      function renderList() {
+        const db = FB.Store.load();
+        const mine = db.bookings.filter(b => b.id_user === user.id_user);
+        const list = mine.filter(b => {
+          const pay = FB.PembayaranModule.getByBooking(db, b.id_booking);
+          if (activeFilter === 'semua') return true;
+          if (activeFilter === 'selesai') return b.status_booking === 'selesai';
+          if (activeFilter === 'terkonfirmasi') return b.status_booking === 'terkonfirmasi';
+          if (activeFilter === 'menunggu_verifikasi') return b.status_booking === 'menunggu_bayar' && pay && pay.status_bayar === 'menunggu_verifikasi';
+          if (activeFilter === 'ditolak') return b.status_booking === 'ditolak' || (pay && pay.status_bayar === 'ditolak');
+          if (activeFilter === 'menunggu_bayar') return b.status_booking === 'menunggu_bayar' && (!pay || pay.status_bayar === 'ditolak');
+          return true;
+        });
+
+        const wrap = document.getElementById('riwayatList');
+        if (!list.length) {
+          wrap.innerHTML = `
+            <div class="empty-state">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="12 7 16 10 14.5 15 9.5 15 8 10" fill="currentColor" fill-opacity="0.25"/><path d="M12 7V2M16 10l5-1.5M14.5 15l3.5 5M9.5 15L6 20M8 10L3 8.5"/></svg>
+              <h4>Belum Ada Data Booking pada Filter Ini</h4>
+              <p style="margin-bottom:14px;">Coba pilih filter lain atau buat booking jadwal pertandingan baru.</p>
+              <a href="booking.html" class="btn btn-pitch btn-sm">Buat Booking Baru</a>
+            </div>`;
+          return;
+        }
+
+        wrap.innerHTML = `
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Kode &amp; Tim</th>
+                  <th>Lapangan &amp; Jadwal</th>
+                  <th>Skema &amp; Tagihan</th>
+                  <th>Status</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${list.map(b => {
+                  const lap = db.lapangan.find(l => l.id_lapangan === b.id_lapangan);
+                  const pay = FB.PembayaranModule.getByBooking(db, b.id_booking);
+                  const canPay = b.status_booking === 'menunggu_bayar' && (!pay || pay.status_bayar === 'ditolak');
+                  const canCancel = b.status_booking === 'menunggu_bayar';
+                  const hasTimer = b.status_booking === 'terkonfirmasi' && b.play_end_at;
+                  return `
+                    <tr>
+                      <td><strong>${b.kode_booking}</strong><br><small style="color:var(--muted);">${b.nama_tim || b.nama_pelanggan}</small></td>
+                      <td>
+                        <strong>${lap ? lap.nama_lapangan : '-'}</strong><br>
+                        <small style="color:var(--muted);">${b.tanggal_main} • ${FB.BookingModule.formatRangeJam(b.jam_mulai, b.durasi_jam)}</small>
+                        ${hasTimer ? `<br><span class="countdown-pill" style="font-size:11.5px;padding:2px 7px;" data-countdown-end="${b.play_end_at}">⏱ ${FB.Store.formatCountdown(b.play_end_at - Date.now())}</span>` : ''}
+                      </td>
+                      <td>
+                        <strong>${FB.Store.formatRupiah(b.nominal_tagihan || b.total_harga)}</strong>
+                        <br><small style="color:var(--muted);">${b.tipe_bayar === 'dp' ? 'DP 50% (Sisa: ' + FB.Store.formatRupiah(b.sisa_bayar || 0) + ')' : 'Bayar Lunas 100%'}</small>
+                      </td>
+                      <td>
+                        ${badgeStatus(b, pay)}
+                        ${b.tipe_bayar === 'dp' && Number(b.sisa_bayar || 0) > 0 && b.status_booking !== 'ditolak' && b.status_booking !== 'dibatalkan' && pay ? `
+                          <div style="background:#FFFBEB;border:1px solid #F59E0B;border-radius:8px;padding:7px 9px;margin-top:6px;font-size:11.5px;color:#92400E;">
+                            <strong>🏢 Ke Kasir:</strong> Anda baru bayar DP 50%. Silakan ke <strong>Kasir Arena Futsal Pelita</strong> untuk melunasi sisa <strong>${FB.Store.formatRupiah(b.sisa_bayar)}</strong>.
+                          </div>` : ''}
+                        ${b.status_booking === 'ditolak' ? `
+                          <div style="background:#FEF2F2;border:1px solid #FCA5A5;border-radius:8px;padding:7px 9px;margin-top:6px;font-size:11.5px;color:#991B1B;">
+                            <strong>Catatan Admin:</strong> ${String(b.reject_note || (pay ? pay.catatan : ''))}
+                          </div>` : ''}
+                      </td>
+                      <td>
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                          ${canPay ? `<a href="pembayaran.html?id=${b.id_booking}" class="btn btn-success btn-sm">Bayar Sekarang →</a>` : ''}
+                          ${b.status_booking === 'ditolak' ? `<button class="btn btn-danger btn-sm btn-read-reject" data-id="${b.id_booking}">📄 Baca Catatan Penolakan</button><a href="booking.html" class="btn btn-pitch btn-sm">Booking Ulang</a>` : `<button class="btn btn-outline btn-sm btn-ticket" data-id="${b.id_booking}">E-Ticket</button>`}
+                          ${canCancel ? `<button class="btn btn-danger btn-sm btn-cancel" data-id="${b.id_booking}">Batal</button>` : ''}
+                        </div>
+                      </td>
+                    </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>`;
+
+        wrap.querySelectorAll('.btn-ticket').forEach(btn => btn.addEventListener('click', () => openTicketModal(Number(btn.dataset.id))));
+        wrap.querySelectorAll('.btn-read-reject').forEach(btn => btn.addEventListener('click', () => openCustRejectModal(Number(btn.dataset.id))));
+        wrap.querySelectorAll('.btn-cancel').forEach(btn => btn.addEventListener('click', () => {
+          if (!confirm('Batalkan booking ini? Slot jadwal akan langsung terbuka kembali.')) return;
+          FB.BookingModule.batalkanBooking(Number(btn.dataset.id));
+          renderList();
+        }));
+      }
+
+      function openTicketModal(idBooking) {
+        const db = FB.Store.load();
+        const b = db.bookings.find(x => x.id_booking === idBooking);
+        const lap = db.lapangan.find(l => l.id_lapangan === b.id_lapangan);
+        const pay = FB.PembayaranModule.getByBooking(db, idBooking);
+        document.getElementById('tKode').textContent = b.kode_booking;
+        document.getElementById('tLapangan').textContent = lap ? `${lap.nama_lapangan} (${lap.jenis_lantai})` : '-';
+        document.getElementById('ticketBody').innerHTML = `
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:13.5px;">
+            <div><small style="color:var(--muted);">Pemesan / Tim</small><br><strong>${b.nama_pelanggan} (${b.nama_tim || '-'})</strong></div>
+            <div><small style="color:var(--muted);">Status</small><br>${badgeStatus(b, pay)}</div>
+            <div><small style="color:var(--muted);">Tanggal Main</small><br><strong>${b.tanggal_main}</strong></div>
+            <div><small style="color:var(--muted);">Jadwal &amp; Durasi</small><br><strong>${FB.BookingModule.formatRangeJam(b.jam_mulai, b.durasi_jam)}</strong></div>
+            <div><small style="color:var(--muted);">Total Sewa</small><br><strong>${FB.Store.formatRupiah(b.total_harga)}</strong></div>
+            <div><small style="color:var(--muted);">Sisa Bayar di Kasir</small><br><strong>${FB.Store.formatRupiah(b.sisa_bayar || 0)}</strong></div>
+          </div>
+          ${b.tipe_bayar === 'dp' && Number(b.sisa_bayar || 0) > 0 ? `
+            <div style="background:#FFFBEB;border:1.5px solid #F59E0B;border-radius:10px;padding:12px;margin-top:14px;font-size:12.5px;color:#92400E;">
+              <strong>🏢 WAJIB PELUNASAN DI KASIR:</strong> Pembayaran Anda baru setengah (DP 50%). Harap menuju <strong>Kasir Arena Futsal Pelita</strong> sebelum kick-off untuk melunasi sisa pembayaran sebesar <strong>${FB.Store.formatRupiah(b.sisa_bayar)}</strong>.
+            </div>` : `
+            <div style="background:#F0FDF4;border:1px solid #86EFAC;border-radius:10px;padding:10px 12px;margin-top:14px;font-size:12.5px;color:#166534;">
+              ✓ Tidak ada sisa tagihan. Tunjukkan E-Ticket ini di kasir maksimal 15 menit sebelum kick-off.
+            </div>`}`;
+        document.getElementById('ticketModal').classList.add('open');
+      }
+
+      function openCustRejectModal(idBooking) {
+        const db = FB.Store.load();
+        const b = db.bookings.find(x => x.id_booking === idBooking);
+        const lap = db.lapangan.find(l => l.id_lapangan === b.id_lapangan);
+        const pay = FB.PembayaranModule.getByBooking(db, idBooking);
+        const note = (b && b.reject_note) || (pay && pay.catatan) || 'Tidak ada catatan.';
+        const wc = FB.PembayaranModule.countWords(note);
+        document.getElementById('custRejectBody').innerHTML = `
+          <div style="margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap;">
+            <span class="badge badge-red">Booking Ditolak: ${b.kode_booking}</span>
+            <span class="badge badge-gray">${lap ? lap.nama_lapangan : '-'} (${b.tanggal_main} ${b.jam_mulai})</span>
+            <span class="badge badge-blue">${wc} kata</span>
+          </div>
+          <div style="background:#FEF2F2;border:1.5px solid #FCA5A5;border-radius:12px;padding:16px;font-size:13.5px;line-height:1.72;color:#7F1D1D;text-align:justify;white-space:pre-line;">
+            ${note}
+          </div>
+          <p style="font-size:12px;color:var(--muted);margin-top:10px;">
+            Slot lapangan telah dibuka kembali menjadi hijau. Silakan lakukan pemesanan ulang sesuai arahan admin di atas.
+          </p>`;
+        document.getElementById('custRejectModal').classList.add('open');
+      }
+
+      document.getElementById('closeCustReject').addEventListener('click', () => document.getElementById('custRejectModal').classList.remove('open'));
+      document.getElementById('btnCloseCustReject2').addEventListener('click', () => document.getElementById('custRejectModal').classList.remove('open'));
+      document.getElementById('closeTicket').addEventListener('click', () => document.getElementById('ticketModal').classList.remove('open'));
+      document.getElementById('btnCloseTicket2').addEventListener('click', () => document.getElementById('ticketModal').classList.remove('open'));
+      document.querySelectorAll('.pill').forEach(p => {
+        p.addEventListener('click', () => {
+          document.querySelectorAll('.pill').forEach(x => x.classList.remove('active'));
+          p.classList.add('active');
+          activeFilter = p.dataset.filter;
+          renderList();
+        });
+      });
+
+      renderList();
+      FB.BookingModule.startCountdownTicker();
+      window.addEventListener('storage', (e) => { if (e.key === FB.Store.DATA_KEY) renderList(); });
+    })(window.FutsalBook);
+  </script>
+</body>
+</html>

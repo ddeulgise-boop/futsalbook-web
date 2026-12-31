@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Booking Lapangan — Portal Pelanggan FutsalBook</title>
+  <link rel="stylesheet" href="assets/css/main.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="nav-inner">
+      <a href="index.html" class="brand">
+        <div class="brand-crest"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="12 7 16 10 14.5 15 9.5 15 8 10" fill="currentColor" fill-opacity="0.25"/><path d="M12 7V2M16 10l5-1.5M14.5 15l3.5 5M9.5 15L6 20M8 10L3 8.5"/></svg></div>
+        <div><div class="brand-title">FUTSAL<span>BOOK</span></div><span class="brand-sub">Portal Member • Arena Futsal Pelita</span></div>
+      </a>
+      <nav class="nav-links">
+        <a href="booking.html" class="nav-link active"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="12" y1="4" x2="12" y2="20"/><circle cx="12" cy="12" r="3"/><path d="M2 9h3v6H2M22 9h-3v6h3"/></svg> Booking Lapangan</a>
+        <a href="pembayaran.html" class="nav-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg> Portal Pembayaran <span id="navUnpaidBadge" class="badge badge-amber" style="display:none;padding:2px 7px;font-size:10.5px;">0</span></a>
+        <a href="riwayat.html" class="nav-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2M13 17v2M13 11v2"/></svg> Tiket &amp; Riwayat</a>
+        <a href="index.html" class="nav-link">Beranda Arena</a>
+      </nav>
+      <div class="nav-actions">
+        <span class="badge badge-dark" id="navUserBadge">Pelanggan</span>
+        <button type="button" id="btnLogout" class="btn btn-outline-light btn-sm">Keluar</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="section" style="padding-top:26px;">
+    <div class="section-head" style="margin-bottom:18px;">
+      <div>
+        <div class="eyebrow"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="12 7 16 10 14.5 15 9.5 15 8 10" fill="currentColor" fill-opacity="0.25"/><path d="M12 7V2M16 10l5-1.5M14.5 15l3.5 5M9.5 15L6 20M8 10L3 8.5"/></svg> RESERVASI ONLINE &amp; MONITOR DURASI</div>
+        <h1 class="section-title">Pesan Jadwal Pertandingan</h1>
+      </div>
+      <a href="pembayaran.html" class="btn btn-outline btn-sm"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg> Buka Portal Pembayaran</a>
+    </div>
+
+    <div id="bookingAlert" class="alert"></div>
+
+    <!-- STEP 1: PILIH LAPANGAN (DENGAN STATUS LIVE & SISA DURASI) -->
+    <div class="card" style="margin-bottom:22px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
+        <h3 style="font-size:15.5px;color:var(--pitch-950);">1. Pilih Arena Lapangan (Status Real-Time)</h3>
+        <small style="color:var(--muted);">🟢 Hijau = Tersedia • 🟡 Kuning = Menunggu ACC • 🔴 Merah = Sedang Main (Lihat sisa durasi)</small>
+      </div>
+      <div class="grid-3" id="courtsSelectGrid"></div>
+    </div>
+
+    <!-- STEP 2 & 3 -->
+    <div class="grid-2">
+      <div style="display:flex;flex-direction:column;gap:20px;">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+            <h3 style="font-size:15.5px;color:var(--pitch-950);">2. Pilih Tanggal &amp; Jam Kick-Off</h3>
+            <input type="date" id="inputTanggal" class="form-control" style="max-width:190px;padding:7px 10px;" />
+          </div>
+          <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-bottom:12px;">
+            <span>● Hijau: Tersedia</span>
+            <span style="color:var(--pitch-900);font-weight:700;">● Hijau Tua: Dipilih</span>
+            <span style="color:var(--amber);">● Kuning: Booked (Menunggu ACC)</span>
+            <span style="color:var(--red);">● Merah: Terisi (Terkonfirmasi)</span>
+          </div>
+          <div class="slots-grid" id="slotsGrid"></div>
+        </div>
+
+        <div class="card">
+          <h3 style="font-size:15.5px;color:var(--pitch-950);margin-bottom:14px;">3. Detail Tim, Perlengkapan, Voucher &amp; Skema Bayar</h3>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+            <div class="form-group"><label for="inputNama">Nama Pemesan</label><input type="text" id="inputNama" class="form-control" required /></div>
+            <div class="form-group"><label for="inputTim">Nama Tim Futsal</label><input type="text" id="inputTim" class="form-control" placeholder="Contoh: Pelita United FC" /></div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+            <div class="form-group"><label for="inputHp">Nomor WhatsApp</label><input type="tel" id="inputHp" class="form-control" required /></div>
+            <div class="form-group">
+              <label for="inputDurasi">Durasi Sewa</label>
+              <select id="inputDurasi" class="form-control">
+                <option value="1">1 Jam</option>
+                <option value="2">2 Jam</option>
+                <option value="3">3 Jam</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Tambahan Perlengkapan Pertandingan (Opsional)</label>
+            <div id="addonsList"></div>
+          </div>
+
+          <div class="form-group">
+            <label for="inputVoucher">Kode Voucher Promo (Coba: PELITA10 atau MALAMSERU)</label>
+            <div style="display:flex;gap:8px;">
+              <input type="text" id="inputVoucher" class="form-control" placeholder="Masukkan kode voucher" style="text-transform:uppercase;" />
+              <button type="button" id="btnApplyVoucher" class="btn btn-outline">Terapkan</button>
+            </div>
+            <small id="voucherFeedback" style="display:block;margin-top:5px;font-weight:600;"></small>
+          </div>
+
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="inputTipeBayar">Skema Pembayaran</label>
+            <select id="inputTipeBayar" class="form-control">
+              <option value="lunas">Bayar Lunas Langsung (100%)</option>
+              <option value="dp">Bayar Uang Muka / DP (50% Sekarang, Sisa 50% di Kasir)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- TICKET SUMMARY -->
+      <div class="ticket-box" style="position:sticky;top:86px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+          <span style="font-size:11.5px;font-weight:800;letter-spacing:1px;color:var(--lime);">MATCHDAY TICKET SUMMARY</span>
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="12 7 16 10 14.5 15 9.5 15 8 10" fill="currentColor" fill-opacity="0.25"/><path d="M12 7V2M16 10l5-1.5M14.5 15l3.5 5M9.5 15L6 20M8 10L3 8.5"/></svg>
+        </div>
+        <h3 class="font-display" style="font-size:26px;text-transform:uppercase;margin-bottom:14px;" id="sumLapangan">-</h3>
+
+        <div class="ticket-row"><span>Tanggal Main</span><strong id="sumTanggal">-</strong></div>
+        <div class="ticket-row"><span>Slot &amp; Durasi</span><strong id="sumJam">Belum dipilih</strong></div>
+        <div class="ticket-row"><span>Biaya Lapangan</span><strong id="sumSubLap">Rp0</strong></div>
+        <div class="ticket-row"><span>Perlengkapan Tambahan</span><strong id="sumAddon">Rp0</strong></div>
+        <div class="ticket-row" id="rowDiskon" style="display:none;color:var(--lime);"><span>Potongan Voucher</span><strong id="sumDiskon">-Rp0</strong></div>
+
+        <div class="ticket-divider"></div>
+        <div class="ticket-row"><span>Total Biaya Sewa</span><strong id="sumTotal">Rp0</strong></div>
+        <div class="ticket-row" id="rowSisaDp" style="display:none;color:#FCD34D;"><span>Sisa Bayar di Kasir (50%)</span><strong id="sumSisaDp">Rp0</strong></div>
+        <div class="ticket-row" style="align-items:center;margin-top:6px;">
+          <span id="sumTagihanLabel">Total Dibayar di Portal Bayar</span>
+          <span class="ticket-total" id="sumTagihan">Rp0</span>
+        </div>
+
+        <button type="button" id="btnSubmitBooking" class="btn btn-lime btn-lg" style="width:100%;margin-top:16px;">
+          Kunci Jadwal &amp; Lanjut ke Portal Pembayaran →
+        </button>
+        <p style="font-size:11.5px;color:#9BB4A7;text-align:center;margin-top:10px;">
+          Anda akan otomatis diarahkan ke Portal Pembayaran untuk QRIS / Transfer Bank / E-Wallet.
+        </p>
+      </div>
+    </div>
+  </main>
+
+  <script src="src/data/store.js"></script>
+  <script src="src/modules/auth.js"></script>
+  <script src="src/modules/booking.js"></script>
+  <script src="src/modules/pembayaran.js"></script>
+  <script>
+    (function (FB) {
+      const user = FB.Auth.requireRole('pelanggan', 'login.html');
+      if (!user) return;
+
+      document.getElementById('navUserBadge').textContent = user.nama;
+      document.getElementById('btnLogout').addEventListener('click', () => FB.Auth.logout('index.html'));
+
+      let db = FB.Store.load();
+      const qs = new URLSearchParams(window.location.search);
+      let selectedLapId = Number(qs.get('lap')) || (db.lapangan[0] ? db.lapangan[0].id_lapangan : 1);
+      let selectedDate = qs.get('tgl') || FB.Store.getTodayISO();
+      let selectedJam = qs.get('jam') || '';
+      let activeVoucher = '';
+
+      document.getElementById('inputTanggal').value = selectedDate;
+      if (qs.get('dur')) document.getElementById('inputDurasi').value = qs.get('dur');
+      document.getElementById('inputNama').value = user.nama;
+      document.getElementById('inputTim').value = user.tim || '';
+      document.getElementById('inputHp').value = user.no_hp;
+
+      const alertEl = document.getElementById('bookingAlert');
+      function showAlert(type, html) {
+        alertEl.className = `alert alert-${type} show`;
+        alertEl.innerHTML = html;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      function hideAlert() { alertEl.className = 'alert'; alertEl.innerHTML = ''; }
+
+      function updateNavUnpaidBadge() {
+        const cur = FB.Store.load();
+        const unpaid = cur.bookings.filter(b => {
+          if (b.id_user !== user.id_user || b.status_booking !== 'menunggu_bayar') return false;
+          const p = FB.PembayaranModule.getByBooking(cur, b.id_booking);
+          return !p || p.status_bayar === 'ditolak';
+        }).length;
+        const badge = document.getElementById('navUnpaidBadge');
+        if (unpaid > 0) { badge.style.display = 'inline-flex'; badge.textContent = unpaid; }
+        else { badge.style.display = 'none'; }
+      }
+
+      document.getElementById('addonsList').innerHTML = FB.Store.ADDONS.map(a => `
+        <label class="addon-item">
+          <span class="addon-left"><input type="checkbox" class="addon-cb" value="${a.id}" /> ${a.nama}</span>
+          <strong style="color:var(--pitch-700);">+${FB.Store.formatRupiah(a.harga)}</strong>
+        </label>
+      `).join('');
+
+      function getSelectedAddons() {
+        return Array.from(document.querySelectorAll('.addon-cb:checked')).map(cb => cb.value);
+      }
+
+      function renderCourts() {
+        db = FB.Store.load();
+        const wrap = document.getElementById('courtsSelectGrid');
+        wrap.innerHTML = db.lapangan.map(l => {
+          const sel = l.id_lapangan === selectedLapId;
+          const live = FB.BookingModule.getLiveCourtStatus(db, l);
+          const badgeCls = live.state === 'available' ? 'badge-green' : live.state === 'pending' ? 'badge-amber' : 'badge-red';
+          const stateCls = live.state === 'available' ? 'state-available' : live.state === 'pending' ? 'state-pending' : 'state-booked';
+          return `
+            <div class="venue-card ${stateCls} ${sel ? 'selected' : ''}" style="cursor:pointer;" data-lap="${l.id_lapangan}">
+              <div class="venue-thumb" style="height:135px;">
+                <img src="${l.foto}" alt="${l.nama_lapangan}" />
+                <span class="venue-status badge ${badgeCls}">${live.label}</span>
+              </div>
+              <div class="venue-body" style="padding:13px;">
+                <div class="venue-title" style="font-size:15px;">${l.nama_lapangan}</div>
+                <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">${l.jenis_lantai}</div>
+                ${FB.BookingModule.renderCourtLiveBadgeHtml(live)}
+                <div class="price-tag" style="font-size:16px;">${FB.Store.formatRupiah(l.harga_per_jam)} <small>/ jam</small></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        wrap.querySelectorAll('[data-lap]').forEach(el => {
+          el.addEventListener('click', () => {
+            selectedLapId = Number(el.dataset.lap);
+            selectedJam = '';
+            hideAlert();
+            renderCourts();
+            renderSlots();
+            updateSummary();
+          });
+        });
+      }
+
+      function renderSlots() {
+        db = FB.Store.load();
+        const lap = db.lapangan.find(l => l.id_lapangan === selectedLapId);
+        const wrap = document.getElementById('slotsGrid');
+        if (!lap || lap.status !== 'aktif') {
+          wrap.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><h4>Lapangan Sedang dalam Perawatan</h4><p>Silakan pilih lapangan lain yang berstatus Aktif.</p></div>`;
+          return;
+        }
+        const occ = FB.BookingModule.getOccupiedMap(db, selectedLapId, selectedDate);
+        wrap.innerHTML = FB.BookingModule.HOURS.map(jam => {
+          const info = occ[jam];
+          let cls = '', sub = 'Tersedia';
+          if (info) {
+            cls = info.status === 'terkonfirmasi' ? 'booked' : 'pending';
+            sub = info.status === 'terkonfirmasi' ? 'Booked' : 'Pending';
+          } else if (selectedJam === jam) {
+            cls = 'selected';
+            sub = 'Dipilih';
+          }
+          return `<button type="button" class="slot-btn ${cls}" data-jam="${jam}">${jam}<small>${sub}</small></button>`;
+        }).join('');
+
+        wrap.querySelectorAll('.slot-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            selectedJam = btn.dataset.jam;
+            const cek = FB.BookingModule.cekKetersediaan(db, selectedLapId, selectedDate, selectedJam, document.getElementById('inputDurasi').value);
+            if (!cek.ok) showAlert('error', `<strong>Galat Jadwal:</strong> ${cek.message}`);
+            else hideAlert();
+            renderSlots();
+            updateSummary();
+          });
+        });
+      }
+
+      function updateSummary() {
+        const lap = db.lapangan.find(l => l.id_lapangan === selectedLapId);
+        if (!lap) return;
+        const durasi = Number(document.getElementById('inputDurasi').value);
+        const tipe = document.getElementById('inputTipeBayar').value;
+        const r = FB.BookingModule.hitungRincian(lap, durasi, getSelectedAddons(), activeVoucher, tipe);
+
+        document.getElementById('sumLapangan').textContent = lap.nama_lapangan;
+        document.getElementById('sumTanggal').textContent = selectedDate;
+        document.getElementById('sumJam').textContent = selectedJam ? `${FB.BookingModule.formatRangeJam(selectedJam, durasi)} (${durasi}j)` : 'Belum dipilih';
+        document.getElementById('sumSubLap').textContent = FB.Store.formatRupiah(r.subtotalLapangan);
+        document.getElementById('sumAddon').textContent = FB.Store.formatRupiah(r.biayaAddon);
+        document.getElementById('rowDiskon').style.display = r.diskon > 0 ? 'flex' : 'none';
+        document.getElementById('sumDiskon').textContent = '-' + FB.Store.formatRupiah(r.diskon);
+        document.getElementById('sumTotal').textContent = FB.Store.formatRupiah(r.totalHarga);
+        document.getElementById('rowSisaDp').style.display = tipe === 'dp' ? 'flex' : 'none';
+        document.getElementById('sumSisaDp').textContent = FB.Store.formatRupiah(r.sisaBayar);
+        document.getElementById('sumTagihanLabel').textContent = tipe === 'dp' ? 'Bayar DP 50% Sekarang' : 'Bayar Lunas Sekarang (100%)';
+        document.getElementById('sumTagihan').textContent = FB.Store.formatRupiah(r.nominalTagihan);
+      }
+
+      document.getElementById('inputTanggal').addEventListener('change', e => {
+        selectedDate = e.target.value; selectedJam = ''; hideAlert(); renderSlots(); updateSummary();
+      });
+      document.getElementById('inputDurasi').addEventListener('change', () => {
+        if (selectedJam) {
+          const cek = FB.BookingModule.cekKetersediaan(db, selectedLapId, selectedDate, selectedJam, document.getElementById('inputDurasi').value);
+          if (!cek.ok) showAlert('error', `<strong>Galat Jadwal:</strong> ${cek.message}`);
+          else hideAlert();
+        }
+        updateSummary();
+      });
+      document.getElementById('inputTipeBayar').addEventListener('change', updateSummary);
+      document.querySelectorAll('.addon-cb').forEach(cb => cb.addEventListener('change', updateSummary));
+
+      document.getElementById('btnApplyVoucher').addEventListener('click', () => {
+        const code = document.getElementById('inputVoucher').value.trim().toUpperCase();
+        const fb = document.getElementById('voucherFeedback');
+        if (!code) { activeVoucher = ''; fb.textContent = ''; updateSummary(); return; }
+        if (FB.Store.VOUCHERS[code]) {
+          activeVoucher = code; fb.style.color = '#15803D';
+          fb.textContent = `✓ Voucher ${code} diterapkan (${FB.Store.VOUCHERS[code].label})`;
+        } else {
+          activeVoucher = ''; fb.style.color = '#DC2626';
+          fb.textContent = '✕ Kode voucher tidak valid. Gunakan PELITA10 atau MALAMSERU.';
+        }
+        updateSummary();
+      });
+
+      // LANGSUNG ARAHKAN KE PORTAL PEMBAYARAN (pembayaran.html) SETELAH BOOKING!
+      document.getElementById('btnSubmitBooking').addEventListener('click', () => {
+        const res = FB.BookingModule.buatBooking({
+          id_user: user.id_user,
+          id_lapangan: selectedLapId,
+          tanggal_main: selectedDate,
+          jam_mulai: selectedJam,
+          durasi_jam: document.getElementById('inputDurasi').value,
+          nama_pelanggan: document.getElementById('inputNama').value,
+          nama_tim: document.getElementById('inputTim').value,
+          no_hp: document.getElementById('inputHp').value,
+          addons: getSelectedAddons(),
+          voucher_kode: activeVoucher,
+          tipe_bayar: document.getElementById('inputTipeBayar').value
+        });
+        if (!res.ok) {
+          showAlert('error', `<strong>Booking Gagal:</strong> ${res.message}`);
+          return;
+        }
+        window.location.href = `pembayaran.html?id=${res.data.id_booking}&new=1`;
+      });
+
+      const lastRejected = db.bookings.find(b => b.id_user === user.id_user && b.status_booking === 'ditolak');
+      if (lastRejected) {
+        showAlert('error', `<strong>Pemberitahuan Admin:</strong> Booking <strong>${lastRejected.kode_booking}</strong> sebelumnya ditolak dan slot telah dibuka kembali hijau. <a href="riwayat.html" style="text-decoration:underline;font-weight:800;">Baca catatan lengkap dari Admin di Tiket &amp; Riwayat →</a>`);
+      }
+
+      renderCourts();
+      renderSlots();
+      updateSummary();
+      updateNavUnpaidBadge();
+      FB.BookingModule.startCountdownTicker();
+      window.addEventListener('storage', (e) => {
+        if (e.key === FB.Store.DATA_KEY) { renderCourts(); renderSlots(); updateNavUnpaidBadge(); }
+      });
+    })(window.FutsalBook);
+  </script>
+</body>
+</html>

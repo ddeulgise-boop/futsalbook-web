@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portal Pembayaran — FutsalBook Arena Futsal Pelita</title>
+  <link rel="stylesheet" href="assets/css/main.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="nav-inner">
+      <a href="index.html" class="brand">
+        <div class="brand-crest"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="12 7 16 10 14.5 15 9.5 15 8 10" fill="currentColor" fill-opacity="0.25"/><path d="M12 7V2M16 10l5-1.5M14.5 15l3.5 5M9.5 15L6 20M8 10L3 8.5"/></svg></div>
+        <div><div class="brand-title">FUTSAL<span>BOOK</span></div><span class="brand-sub">Portal Member • Arena Futsal Pelita</span></div>
+      </a>
+      <nav class="nav-links">
+        <a href="booking.html" class="nav-link"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="12" y1="4" x2="12" y2="20"/><circle cx="12" cy="12" r="3"/><path d="M2 9h3v6H2M22 9h-3v6h3"/></svg> Booking Lapangan</a>
+        <a href="pembayaran.html" class="nav-link active"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg> Portal Pembayaran</a>
+        <a href="riwayat.html" class="nav-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2M13 17v2M13 11v2"/></svg> Tiket &amp; Riwayat</a>
+        <a href="index.html" class="nav-link">Beranda Arena</a>
+      </nav>
+      <div class="nav-actions">
+        <span class="badge badge-dark" id="navUserBadge">Pelanggan</span>
+        <button type="button" id="btnLogout" class="btn btn-outline-light btn-sm">Keluar</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="section" style="padding-top:28px;">
+    <div class="section-head" style="margin-bottom:18px;">
+      <div>
+        <div class="eyebrow"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg> PORTAL PEMBAYARAN RESMI ARENA FUTSAL PELITA</div>
+        <h1 class="section-title">Selesaikan Pembayaran (Lunas / DP 50%)</h1>
+      </div>
+      <a href="riwayat.html" class="btn btn-outline btn-sm"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2M13 17v2M13 11v2"/></svg> Lihat Semua Riwayat &amp; E-Ticket</a>
+    </div>
+
+    <div id="payPageAlert" class="alert"></div>
+
+    <!-- PILIH TAGIHAN JIKA ADA LEBIH DARI 1 -->
+    <div id="unpaidSelectorWrap" style="margin-bottom:20px;display:none;">
+      <div class="card" style="padding:16px;">
+        <div style="font-size:13px;font-weight:700;color:var(--pitch-900);margin-bottom:10px;">Tagihan Booking Anda yang Belum Dibayar / Perlu Unggah Ulang:</div>
+        <div id="unpaidPills" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
+      </div>
+    </div>
+
+    <div id="paymentWorkspace"></div>
+  </main>
+
+  <script src="src/data/store.js"></script>
+  <script src="src/modules/auth.js"></script>
+  <script src="src/modules/booking.js"></script>
+  <script src="src/modules/pembayaran.js"></script>
+  <script>
+    (function (FB) {
+      const user = FB.Auth.requireRole('pelanggan', 'login.html');
+      if (!user) return;
+      document.getElementById('navUserBadge').textContent = user.nama;
+      document.getElementById('btnLogout').addEventListener('click', () => FB.Auth.logout('index.html'));
+
+      const qs = new URLSearchParams(window.location.search);
+      let activeBookingId = qs.get('id') ? Number(qs.get('id')) : null;
+      let selectedMethod = 'qris';
+      let uploadedPreview = '';
+
+      const alertEl = document.getElementById('payPageAlert');
+      function showAlert(type, html) {
+        alertEl.className = `alert alert-${type} show`;
+        alertEl.innerHTML = html;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      if (qs.get('new') === '1') {
+        showAlert('success', '<strong>Jadwal berhasil dikunci!</strong> Silakan pilih metode pembayaran (QRIS / Transfer Bank / E-Wallet) dan kirim bukti bayar di bawah ini agar segera di-ACC Admin.');
+      }
+
+      function getPayableBookings(db) {
+        return db.bookings.filter(b => {
+          if (b.id_user !== user.id_user) return false;
+          if (b.status_booking !== 'menunggu_bayar') return false;
+          const p = FB.PembayaranModule.getByBooking(db, b.id_booking);
+          return !p || p.status_bayar === 'ditolak';
+        });
+      }
+
+      function renderWorkspace() {
+        const db = FB.Store.load();
+        const payables = getPayableBookings(db);
+        let booking = activeBookingId ? db.bookings.find(b => b.id_booking === activeBookingId && b.id_user === user.id_user) : null;
+        if (!booking && payables.length) {
+          booking = payables[0];
+          activeBookingId = booking.id_booking;
+        }
+
+        // Render selector if there are payable bookings
+        const selWrap = document.getElementById('unpaidSelectorWrap');
+        if (payables.length > 0) {
+          selWrap.style.display = 'block';
+          document.getElementById('unpaidPills').innerHTML = payables.map(b => `
+            <button type="button" class="pill ${booking && b.id_booking === booking.id_booking ? 'active' : ''}" data-pick="${b.id_booking}">
+              ${b.kode_booking} • ${b.tipe_bayar === 'dp' ? 'DP 50%' : 'Lunas'} (${FB.Store.formatRupiah(b.nominal_tagihan || b.total_harga)})
+            </button>
+          `).join('');
+          document.querySelectorAll('[data-pick]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              activeBookingId = Number(btn.dataset.pick);
+              uploadedPreview = '';
+              renderWorkspace();
+            });
+          });
+        } else {
+          selWrap.style.display = 'none';
+        }
+
+        const ws = document.getElementById('paymentWorkspace');
+
+        // Empty state: tidak ada tagihan yang perlu dibayar
+        if (!booking) {
+          ws.innerHTML = `
+            <div class="empty-state">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+              <h4>Tidak Ada Tagihan Menunggu Pembayaran</h4>
+              <p style="margin-bottom:16px;">Semua transaksi booking Anda sudah dibayar atau belum ada booking baru.</p>
+              <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+                <a href="booking.html" class="btn btn-pitch">Buat Booking Lapangan Baru</a>
+                <a href="riwayat.html" class="btn btn-outline">Cek Riwayat &amp; E-Ticket</a>
+              </div>
+            </div>`;
+          return;
+        }
+
+        const lap = db.lapangan.find(l => l.id_lapangan === booking.id_lapangan);
+        const pay = FB.PembayaranModule.getByBooking(db, booking.id_booking);
+
+        // Jika sudah bayar / menunggu ACC / sudah lunas
+        if (pay && (pay.status_bayar === 'menunggu_verifikasi' || pay.status_bayar === 'lunas' || pay.status_bayar === 'dp_terverifikasi')) {
+          const isAcc = booking.status_booking === 'terkonfirmasi' || booking.status_booking === 'selesai';
+          ws.innerHTML = `
+            <div class="card" style="text-align:center;padding:38px 24px;max-width:680px;margin:0 auto;">
+              <div class="badge ${isAcc ? 'badge-green' : 'badge-amber'}" style="font-size:13px;padding:7px 16px;margin-bottom:14px;">
+                ${isAcc ? '✓ PEMBAYARAN DI-ACC ADMIN' : '⏳ MENUNGGU VERIFIKASI & ACC ADMIN'}
+              </div>
+              <h2 class="font-display" style="font-size:34px;color:var(--pitch-950);margin-bottom:6px;">${booking.kode_booking}</h2>
+              <p style="color:var(--muted);margin-bottom:16px;">
+                ${lap ? lap.nama_lapangan : '-'} • ${booking.tanggal_main} (${FB.BookingModule.formatRangeJam(booking.jam_mulai, booking.durasi_jam)})<br>
+                Metode: <strong>${pay.metode_bayar.toUpperCase()}</strong> • Nominal Dikirim: <strong>${FB.Store.formatRupiah(pay.jumlah_bayar)}</strong> (${booking.tipe_bayar === 'dp' ? 'DP 50%' : 'Lunas 100%'})
+              </p>
+              ${booking.tipe_bayar === 'dp' && Number(booking.sisa_bayar || 0) > 0 ? `
+                <div style="background:#FFFBEB;border:2px solid #F59E0B;border-radius:12px;padding:16px;margin:0 auto 18px;text-align:left;color:#92400E;">
+                  <div style="font-weight:800;font-size:14.5px;margin-bottom:4px;">🏢 PENTING — SILAKAN KE KASIR UNTUK PELUNASAN SISA DP (50%)</div>
+                  <p style="font-size:13.5px;line-height:1.55;">
+                    Anda telah melakukan pembayaran setengah (<strong>DP 50% sebesar ${FB.Store.formatRupiah(pay.jumlah_bayar)}</strong>).
+                    Silakan datang ke <strong>Kasir Arena Futsal Pelita</strong> sebelum mulai bermain untuk melakukan pembayaran sisanya sebesar
+                    <strong>${FB.Store.formatRupiah(booking.sisa_bayar)}</strong> (bisa Tunai / QRIS / Transfer di Kasir).
+                  </p>
+                </div>` : ''}
+              ${pay.bukti_preview ? `<img src="${pay.bukti_preview}" style="max-height:200px;margin:0 auto 18px;border-radius:10px;border:1px solid var(--border);" />` : ''}
+              <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+                <a href="riwayat.html" class="btn btn-pitch">Lihat Status &amp; Cetak E-Ticket</a>
+                <a href="booking.html" class="btn btn-outline">Kembali ke Booking</a>
+              </div>
+            </div>`;
+          return;
+        }
+
+        const isDp = booking.tipe_bayar === 'dp';
+        const tagihan = booking.nominal_tagihan || booking.total_harga;
+        const sisa = booking.sisa_bayar || 0;
+
+        ws.innerHTML = `
+          <div class="grid-2">
+            <!-- KIRI: METODE & FORM BUKTI PEMBAYARAN -->
+            <div class="card">
+              ${pay && pay.status_bayar === 'ditolak' ? `<div class="alert alert-error show"><strong>Bukti Sebelumnya Ditolak Admin:</strong> ${pay.catatan}. Silakan unggah ulang bukti pembayaran yang benar.</div>` : ''}
+
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
+                <h3 style="font-size:16px;color:var(--pitch-950);">1. Pilih Metode Pembayaran</h3>
+                <span class="badge badge-amber" id="payDeadlineBadge">⏱ Batas Bayar: 14:59</span>
+              </div>
+
+              <div class="pay-methods" id="payMethodsGrid">
+                <div class="pay-method-card ${selectedMethod === 'qris' ? 'active' : ''}" data-method="qris">
+                  <strong>QRIS</strong><small>Scan Instan Semua Bank</small>
+                </div>
+                <div class="pay-method-card ${selectedMethod === 'transfer_bank' ? 'active' : ''}" data-method="transfer_bank">
+                  <strong>Transfer Bank</strong><small>BCA / Mandiri</small>
+                </div>
+                <div class="pay-method-card ${selectedMethod === 'ewallet' ? 'active' : ''}" data-method="ewallet">
+                  <strong>E-Wallet</strong><small>DANA / GoPay / OVO</small>
+                </div>
+              </div>
+
+              <!-- INSTRUKSI SESUAI METODE -->
+              <div id="methodInstructionBox" style="background:#F3F8F5;border:1.5px solid var(--border);border-radius:12px;padding:16px;margin-bottom:18px;"></div>
+
+              <h3 style="font-size:16px;color:var(--pitch-950);margin-bottom:12px;">2. Unggah Bukti Pembayaran</h3>
+              <form id="portalPayForm">
+                <div class="form-group">
+                  <label for="pfFile">Pilih Foto / Screenshot Bukti Bayar (JPG/PNG)</label>
+                  <input type="file" id="pfFile" class="form-control" accept="image/*" />
+                  <img id="pfPreview" style="display:none;max-height:190px;margin-top:10px;border-radius:10px;border:1px solid var(--border);" alt="Preview bukti transfer" />
+                </div>
+                <div class="form-group">
+                  <label for="pfRef">Nama File / Nomor Referensi Transfer *</label>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <input type="text" id="pfRef" class="form-control" style="flex:1;" placeholder="Contoh: bukti_qris_12345.jpg" required />
+                    <button type="button" id="btnAutoRef" class="btn btn-outline btn-sm">Gunakan Bukti Simulasi</button>
+                  </div>
+                </div>
+                ${isDp ? `
+                  <div style="background:#FFFBEB;border:1.5px solid #F59E0B;border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:13px;color:#92400E;">
+                    <strong>🏢 Info Skema DP 50%:</strong> Setelah Anda membayar setengah (<strong>${FB.Store.formatRupiah(tagihan)}</strong>) di sini, silakan menuju <strong>Kasir Arena Futsal Pelita</strong> saat datang untuk melunasi sisa pembayaran sebesar <strong>${FB.Store.formatRupiah(sisa)}</strong>.
+                  </div>` : ''}
+                <button type="submit" class="btn btn-success btn-lg" style="width:100%;">
+                  ✓ Kirim Pembayaran ${isDp ? 'DP 50%' : 'Lunas 100%'} (${FB.Store.formatRupiah(tagihan)})
+                </button>
+              </form>
+            </div>
+
+            <!-- KANAN: RINGKASAN INVOICE -->
+            <div class="ticket-box" style="position:sticky;top:86px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                <span style="font-size:11.5px;font-weight:800;letter-spacing:1px;color:var(--lime);">INVOICE PEMBAYARAN</span>
+                <span class="badge ${isDp ? 'badge-amber' : 'badge-green'}">${isDp ? 'SKEMA DP 50%' : 'BAYAR LUNAS 100%'}</span>
+              </div>
+              <h3 class="font-display" style="font-size:28px;margin-bottom:4px;">${booking.kode_booking}</h3>
+              <p style="font-size:13px;color:#A7C4B5;margin-bottom:16px;">${lap ? lap.nama_lapangan : '-'}</p>
+
+              <div class="ticket-row"><span>Pemesan / Tim</span><strong>${booking.nama_pelanggan} (${booking.nama_tim || '-'})</strong></div>
+              <div class="ticket-row"><span>Tanggal Main</span><strong>${booking.tanggal_main}</strong></div>
+              <div class="ticket-row"><span>Jadwal &amp; Durasi</span><strong>${FB.BookingModule.formatRangeJam(booking.jam_mulai, booking.durasi_jam)} (${booking.durasi_jam} Jam)</strong></div>
+              <div class="ticket-row"><span>Total Biaya Sewa</span><strong>${FB.Store.formatRupiah(booking.total_harga)}</strong></div>
+              ${isDp ? `<div class="ticket-row" style="color:#FCD34D;"><span>Sisa Pelunasan di Kasir</span><strong>${FB.Store.formatRupiah(sisa)}</strong></div>` : ''}
+
+              <div class="ticket-divider"></div>
+              <div class="ticket-row" style="align-items:center;">
+                <span>${isDp ? 'Nominal DP Dibayar Sekarang' : 'Nominal Lunas Dibayar Sekarang'}</span>
+                <span class="ticket-total">${FB.Store.formatRupiah(tagihan)}</span>
+              </div>
+              <p style="font-size:11.5px;color:#9BB4A7;margin-top:12px;">
+                Setelah Anda klik Kirim, transaksi langsung masuk ke antrean <strong>Verifikasi Pembayaran Admin</strong> untuk di-ACC.
+              </p>
+            </div>
+          </div>
+        `;
+
+        function renderMethodInstruction() {
+          const box = document.getElementById('methodInstructionBox');
+          if (selectedMethod === 'qris') {
+            box.innerHTML = `
+              <div style="text-align:center;">
+                <svg width="118" height="118" viewBox="0 0 24 24" fill="none" stroke="#071A12" stroke-width="1.6"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM19 14h2v2h-2zM14 19h2v2h-2zM18 18h3v3h-3z"/></svg>
+                <div style="font-weight:800;color:var(--pitch-950);margin-top:6px;">QRIS Resmi — Arena Futsal Pelita</div>
+                <div style="font-size:12.5px;color:var(--muted);">Scan kode QR di atas menggunakan M-Banking atau E-Wallet sebesar <strong>${FB.Store.formatRupiah(tagihan)}</strong>.</div>
+              </div>`;
+          } else if (selectedMethod === 'transfer_bank') {
+            box.innerHTML = `
+              <div style="font-size:13.5px;">
+                <div style="margin-bottom:8px;"><strong>Bank BCA:</strong> <code>8821-0092-11</code> a.n. Arena Futsal Pelita <button type="button" class="btn btn-outline btn-sm" onclick="navigator.clipboard&&navigator.clipboard.writeText('8821009211');this.textContent='Tersalin!'">Salin</button></div>
+                <div><strong>Bank Mandiri:</strong> <code>133-00-99182-1</code> a.n. Arena Futsal Pelita <button type="button" class="btn btn-outline btn-sm" onclick="navigator.clipboard&&navigator.clipboard.writeText('13300991821');this.textContent='Tersalin!'">Salin</button></div>
+              </div>`;
+          } else {
+            box.innerHTML = `
+              <div style="font-size:13.5px;">
+                <strong>DANA / GoPay / OVO:</strong> <code>0812-0000-1111</code> a.n. Arena Futsal Pelita
+                <button type="button" class="btn btn-outline btn-sm" style="margin-left:6px;" onclick="navigator.clipboard&&navigator.clipboard.writeText('081200001111');this.textContent='Tersalin!'">Salin</button>
+                <p style="font-size:12px;color:var(--muted);margin-top:6px;">Cantumkan kode booking <strong>${booking.kode_booking}</strong> pada catatan transfer.</p>
+              </div>`;
+          }
+        }
+
+        renderMethodInstruction();
+
+        document.querySelectorAll('.pay-method-card').forEach(card => {
+          card.addEventListener('click', () => {
+            selectedMethod = card.dataset.method;
+            document.querySelectorAll('.pay-method-card').forEach(c => c.classList.remove('active'));
+            card.classList.add('active');
+            renderMethodInstruction();
+          });
+        });
+
+        document.getElementById('btnAutoRef').addEventListener('click', () => {
+          document.getElementById('pfRef').value = `bukti_${selectedMethod}_${booking.kode_booking}.jpg`;
+        });
+
+        document.getElementById('pfFile').addEventListener('change', e => {
+          const file = e.target.files[0];
+          if (!file) return;
+          document.getElementById('pfRef').value = file.name;
+          const reader = new FileReader();
+          reader.onload = ev => {
+            uploadedPreview = ev.target.result;
+            const img = document.getElementById('pfPreview');
+            img.src = uploadedPreview;
+            img.style.display = 'block';
+          };
+          reader.readAsDataURL(file);
+        });
+
+        document.getElementById('portalPayForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const res = FB.PembayaranModule.kirimBukti({
+            idBooking: booking.id_booking,
+            metodeBayar: selectedMethod,
+            buktiNama: document.getElementById('pfRef').value,
+            buktiPreview: uploadedPreview
+          });
+          if (!res.ok) {
+            showAlert('error', res.message);
+            return;
+          }
+          showAlert('success', `<strong>Berhasil Dikirim!</strong> ${res.message}`);
+          renderWorkspace();
+        });
+      }
+
+      // 15-minute checkout countdown
+      let secsLeft = 15 * 60;
+      setInterval(() => {
+        const el = document.getElementById('payDeadlineBadge');
+        if (!el) return;
+        if (secsLeft > 0) secsLeft--;
+        const m = String(Math.floor(secsLeft / 60)).padStart(2, '0');
+        const s = String(secsLeft % 60).padStart(2, '0');
+        el.textContent = `⏱ Batas Bayar: ${m}:${s}`;
+      }, 1000);
+
+      renderWorkspace();
+      window.addEventListener('storage', (e) => { if (e.key === FB.Store.DATA_KEY) renderWorkspace(); });
+    })(window.FutsalBook);
+  </script>
+</body>
+</html>
