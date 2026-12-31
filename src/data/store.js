@@ -4,6 +4,38 @@ window.FutsalBook = window.FutsalBook || {};
   const DATA_KEY = 'futsalbook_v3_db';
   const SESSION_KEY = 'futsalbook_v3_session';
 
+  // Konfigurasi Database Online Supabase (PostgreSQL)
+  const SUPABASE_URL = 'https://rdipscexawcrfvmjrurv.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_AIkfeqWZLtxZ1_xG3pEMxw_dEheHsp4';
+
+  const TABLE_META = {
+    users: {
+      pk: 'id_user',
+      cols: ['id_user', 'nama', 'email', 'no_hp', 'password', 'role', 'tim']
+    },
+    lapangan: {
+      pk: 'id_lapangan',
+      cols: ['id_lapangan', 'nama_lapangan', 'jenis_lantai', 'ukuran', 'harga_per_jam', 'status', 'foto', 'badge']
+    },
+    bookings: {
+      pk: 'id_booking',
+      cols: [
+        'id_booking', 'kode_booking', 'id_user', 'nama_pelanggan', 'nama_tim',
+        'no_hp', 'id_lapangan', 'tanggal_main', 'jam_mulai', 'durasi_jam',
+        'addons', 'biaya_addon', 'voucher_kode', 'diskon', 'tipe_bayar',
+        'total_harga', 'nominal_tagihan', 'sisa_bayar', 'status_booking',
+        'play_start_at', 'play_end_at', 'created_at'
+      ]
+    },
+    pembayaran: {
+      pk: 'id_pembayaran',
+      cols: [
+        'id_pembayaran', 'id_booking', 'metode_bayar', 'jumlah_bayar',
+        'bukti_nama', 'bukti_preview', 'status_bayar', 'verified_by', 'catatan'
+      ]
+    }
+  };
+
   function getTodayISO() {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -37,7 +69,6 @@ window.FutsalBook = window.FutsalBook || {};
     const today = getTodayISO();
     const compact = today.replaceAll('-', '');
     const now = Date.now();
-    // Seed 1: Lapangan A sedang aktif dipakai (sisa ~1 jam 45 menit) biar langsung terlihat timer countdown live!
     const lapAStart = now - 15 * 60 * 1000;
     const lapAEnd = lapAStart + 2 * 60 * 60 * 1000;
     return {
@@ -155,14 +186,247 @@ window.FutsalBook = window.FutsalBook || {};
     };
   }
 
+  // --- Helper Sinkronisasi REST API Supabase ---
+  function sbHeaders(extra) {
+    const h = Object.assign({ apikey: SUPABASE_KEY }, extra || {});
+    if (SUPABASE_KEY.startsWith('eyJ')) {
+      h['Authorization'] = 'Bearer ' + SUPABASE_KEY;
+    }
+    return h;
+  }
+
+  function sbRequestSync(method, path, body, extraHeaders) {
+    const xhr = new XMLHttpRequest();
+    xhr.open(method, SUPABASE_URL + '/rest/v1/' + path, false);
+    const headers = sbHeaders(extraHeaders);
+    Object.keys(headers).forEach(k => xhr.setRequestHeader(k, headers[k]));
+    xhr.send(body !== undefined ? JSON.stringify(body) : null);
+    if (xhr.status >= 200 && xhr.status < 300) {
+      return xhr.responseText ? JSON.parse(xhr.responseText) : null;
+    }
+    throw new Error(`Supabase HTTP ${xhr.status}: ${xhr.responseText}`);
+  }
+
+  function toRow(table, item, validUserIds) {
+    const meta = TABLE_META[table];
+    const row = {};
+    const extra = {};
+    const colSet = new Set(meta.cols);
+
+    Object.keys(item || {}).forEach(k => {
+      if (colSet.has(k)) {
+        row[k] = item[k];
+      } else {
+        extra[k] = item[k];
+      }
+    });
+
+    if (table === 'bookings') {
+      if (!row.id_user || (validUserIds && !validUserIds.has(Number(row.id_user)))) {
+        row.id_user = null;
+      }
+      row.addons = Array.isArray(row.addons) ? row.addons : [];
+      row.play_start_at = row.play_start_at ? Number(row.play_start_at) : null;
+      row.play_end_at = row.play_end_at ? Number(row.play_end_at) : null;
+      row.durasi_jam = Number(row.durasi_jam || 1);
+      row.biaya_addon = Number(row.biaya_addon || 0);
+      row.diskon = Number(row.diskon || 0);
+      row.total_harga = Number(row.total_harga || 0);
+      row.nominal_tagihan = Number(row.nominal_tagihan || 0);
+      row.sisa_bayar = Number(row.sisa_bayar || 0);
+    }
+
+    if (table === 'pembayaran') {
+      row.jumlah_bayar = Number(row.jumlah_bayar || 0);
+      if (typeof row.bukti_preview === 'string' && row.bukti_preview.length > 1500000) {
+        row.bukti_preview = '';
+      }
+    }
+
+    if (table === 'lapangan') {
+      row.harga_per_jam = Number(row.harga_per_jam || 0);
+    }
+
+    row.extra = extra;
+    return row;
+  }
+
+  function fromRow(table, row) {
+    const obj = Object.assign({}, row && row.extra ? row.extra : {});
+    const cols = TABLE_META[table].cols;
+    cols.forEach(c => {
+      if (row[c] !== undefined) obj[c] = row[c];
+    });
+    if (table === 'bookings') {
+      if (!Array.isArray(obj.addons)) obj.addons = [];
+      if (obj.play_start_at !== null && obj.play_start_at !== undefined) {
+        obj.play_start_at = Number(obj.play_start_at);
+      }
+      if (obj.play_end_at !== null && obj.play_end_at !== undefined) {
+        obj.play_end_at = Number(obj.play_end_at);
+      }
+    }
+    return obj;
+  }
+
+  let syncedSnapshot = { users: {}, lapangan: {}, bookings: {}, pembayaran: {} };
+  let isHydrated = false;
+
+  function updateSnapshot(db) {
+    const next = { users: {}, lapangan: {}, bookings: {}, pembayaran: {} };
+    ['users', 'lapangan', 'bookings', 'pembayaran'].forEach(t => {
+      const pk = TABLE_META[t].pk;
+      (db[t] || []).forEach(item => {
+        next[t][String(item[pk])] = JSON.stringify(item);
+      });
+    });
+    syncedSnapshot = next;
+  }
+
+  function pullFromSupabaseSync() {
+    try {
+      const users = (sbRequestSync('GET', 'users?select=*&order=id_user.asc') || []).map(r => fromRow('users', r));
+      const lapangan = (sbRequestSync('GET', 'lapangan?select=*&order=id_lapangan.asc') || []).map(r => fromRow('lapangan', r));
+      const bookings = (sbRequestSync('GET', 'bookings?select=*&order=id_booking.asc') || []).map(r => fromRow('bookings', r));
+      const pembayaran = (sbRequestSync('GET', 'pembayaran?select=*&order=id_pembayaran.asc') || []).map(r => fromRow('pembayaran', r));
+
+      let db;
+      if (users.length === 0 || lapangan.length === 0) {
+        db = createSeed();
+        pushAllToSupabaseSync(db, true);
+      } else if (bookings.length === 0 && pembayaran.length === 0 && !localStorage.getItem('futsalbook_seeded_once')) {
+        const seed = createSeed();
+        db = { users, lapangan, bookings: seed.bookings, pembayaran: seed.pembayaran };
+        localStorage.setItem('futsalbook_seeded_once', '1');
+        pushAllToSupabaseSync(db, false);
+      } else {
+        db = { users, lapangan, bookings, pembayaran };
+      }
+
+      localStorage.setItem(DATA_KEY, JSON.stringify(db));
+      updateSnapshot(db);
+      isHydrated = true;
+      console.info('[FutsalBook] Terhubung ke database Supabase PostgreSQL.');
+      return db;
+    } catch (err) {
+      console.warn('[FutsalBook] Gagal tarik dari Supabase, fallback ke localStorage:', err.message);
+      isHydrated = true;
+      return null;
+    }
+  }
+
+  function pushAllToSupabaseSync(db, clearFirst) {
+    try {
+      if (clearFirst) {
+        sbRequestSync('DELETE', 'pembayaran?id_pembayaran=gt.0');
+        sbRequestSync('DELETE', 'bookings?id_booking=gt.0');
+        sbRequestSync('DELETE', 'lapangan?id_lapangan=gt.0');
+        sbRequestSync('DELETE', 'users?id_user=gt.0');
+      }
+      const validUserIds = new Set((db.users || []).map(u => Number(u.id_user)));
+      ['users', 'lapangan', 'bookings', 'pembayaran'].forEach(t => {
+        const rows = (db[t] || []).map(item => toRow(t, item, validUserIds));
+        if (rows.length > 0) {
+          sbRequestSync(
+            'POST',
+            `${t}?on_conflict=${TABLE_META[t].pk}`,
+            rows,
+            { 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }
+          );
+        }
+      });
+      updateSnapshot(db);
+    } catch (err) {
+      console.warn('[FutsalBook] Gagal push penuh ke Supabase:', err.message);
+    }
+  }
+
+  function pushDiffToSupabaseSync(db) {
+    try {
+      const validUserIds = new Set((db.users || []).map(u => Number(u.id_user)));
+
+      // 1. Upsert hanya baris baru / berubah (urutan aman FK)
+      ['users', 'lapangan', 'bookings', 'pembayaran'].forEach(t => {
+        const pk = TABLE_META[t].pk;
+        const prevMap = syncedSnapshot[t] || {};
+        const changed = (db[t] || []).filter(item => prevMap[String(item[pk])] !== JSON.stringify(item));
+        if (changed.length > 0) {
+          const rows = changed.map(item => toRow(t, item, validUserIds));
+          sbRequestSync(
+            'POST',
+            `${t}?on_conflict=${pk}`,
+            rows,
+            { 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }
+          );
+        }
+      });
+
+      // 2. Hapus baris yang dihapus di UI (urutan terbalik aman FK)
+      ['pembayaran', 'bookings', 'lapangan', 'users'].forEach(t => {
+        const pk = TABLE_META[t].pk;
+        const prevIds = Object.keys(syncedSnapshot[t] || {});
+        const currSet = new Set((db[t] || []).map(item => String(item[pk])));
+        const removed = prevIds.filter(id => !currSet.has(id));
+        if (removed.length > 0) {
+          sbRequestSync('DELETE', `${t}?${pk}=in.(${removed.join(',')})`);
+        }
+      });
+
+      updateSnapshot(db);
+    } catch (err) {
+      console.warn('[FutsalBook] Gagal sinkron perubahan ke Supabase:', err.message);
+    }
+  }
+
+  // Polling ringan tiap 6 detik agar perubahan dari HP/device lain otomatis muncul
+  async function pullFromSupabaseAsync() {
+    try {
+      const opts = { headers: sbHeaders() };
+      const [uRes, lRes, bRes, pRes] = await Promise.all([
+        fetch(SUPABASE_URL + '/rest/v1/users?select=*&order=id_user.asc', opts),
+        fetch(SUPABASE_URL + '/rest/v1/lapangan?select=*&order=id_lapangan.asc', opts),
+        fetch(SUPABASE_URL + '/rest/v1/bookings?select=*&order=id_booking.asc', opts),
+        fetch(SUPABASE_URL + '/rest/v1/pembayaran?select=*&order=id_pembayaran.asc', opts)
+      ]);
+      if (!uRes.ok || !lRes.ok || !bRes.ok || !pRes.ok) return;
+
+      const db = {
+        users: (await uRes.json()).map(r => fromRow('users', r)),
+        lapangan: (await lRes.json()).map(r => fromRow('lapangan', r)),
+        bookings: (await bRes.json()).map(r => fromRow('bookings', r)),
+        pembayaran: (await pRes.json()).map(r => fromRow('pembayaran', r))
+      };
+
+      const nextStr = JSON.stringify(db);
+      const currStr = localStorage.getItem(DATA_KEY);
+      if (nextStr !== currStr) {
+        localStorage.setItem(DATA_KEY, nextStr);
+        updateSnapshot(db);
+        window.dispatchEvent(new StorageEvent('storage', { key: DATA_KEY, newValue: nextStr }));
+      }
+    } catch (e) {
+      // Abaikan jika koneksi sesaat putus
+    }
+  }
+
+  // Tarik data terbaru dari Supabase saat halaman dibuka
+  pullFromSupabaseSync();
+  setInterval(pullFromSupabaseAsync, 6000);
+
   FB.Store = {
     DATA_KEY,
     VOUCHERS,
     ADDONS,
+    SUPABASE_URL,
     getTodayISO,
     formatRupiah,
     formatCountdown,
+    syncNow: pullFromSupabaseAsync,
     load() {
+      if (!isHydrated) {
+        const fresh = pullFromSupabaseSync();
+        if (fresh) return fresh;
+      }
       try {
         const raw = localStorage.getItem(DATA_KEY);
         if (!raw) {
@@ -177,10 +441,12 @@ window.FutsalBook = window.FutsalBook || {};
     },
     save(db) {
       localStorage.setItem(DATA_KEY, JSON.stringify(db));
+      pushDiffToSupabaseSync(db);
     },
     reset() {
       const seed = createSeed();
-      this.save(seed);
+      localStorage.setItem(DATA_KEY, JSON.stringify(seed));
+      pushAllToSupabaseSync(seed, true);
       return seed;
     },
     getSession() {
